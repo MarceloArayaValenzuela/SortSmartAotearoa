@@ -1,0 +1,33 @@
+/*
+  Sort Smart Aotearoa: the page a returning player sees (version 1)
+
+  The game's own Resume and Restart buttons, on the same picture as the welcome page.
+  sort-smart-welcome.webp is a copy of that page without START. If the welcome page changes, make a new one.
+*/
+@font-face{font-family:"Sort Smart Montserrat";font-weight:500 700;src:url("fonts/montserrat-latin.woff2") format("woff2")}
+.resume-shown .mobile-start-overlay{
+  --tall:100vh;
+  --page:min(100vw,calc(var(--tall)*.5625));   /* the game is 9 wide by 16 tall */
+  --top:calc((var(--tall) - var(--page)*1.7778)/2);
+  background:#282828 url("sort-smart-welcome.webp") center var(--top)/var(--page) auto no-repeat !important;
+}
+@supports (height:100dvh){.resume-shown .mobile-start-overlay{--tall:100dvh}}
+/* The picture already shows the name. Keep the heading for screen readers. */
+.resume-shown .mobile-start-course-title,.resume-shown .mobile-load-title-overlay{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%)}
+.resume-shown .mobile-start-overlay button{
+  position:fixed !important;left:calc(50vw - var(--page)*.435) !important;width:calc(var(--page)*.87) !important;
+  margin:0 !important;padding:0 !important;box-sizing:border-box !important;transform:none !important;
+  display:flex !important;align-items:center;justify-content:center;
+  border:calc(var(--page)*.007) solid #F8F19B !important;border-radius:calc(var(--page)*.006) !important;
+  font:600 calc(var(--page)*.072)/1 "Sort Smart Montserrat",Montserrat,Arial,sans-serif !important;
+  text-transform:none !important;opacity:1 !important;cursor:pointer;
+}
+.resume-shown .mobile-start-overlay button[data-dv_ref="resume"]{top:calc(var(--top) + var(--page)*1.185) !important;height:calc(var(--page)*.18) !important;background:#3C6A1E !important;color:#FAF2B4 !important;font-size:calc(var(--page)*.085) !important}
+.resume-shown .mobile-start-overlay button[data-dv_ref="restart"]{top:calc(var(--top) + var(--page)*1.4) !important;height:calc(var(--page)*.145) !important;background:#FAF2B4 !important;color:#275114 !important;border-color:#3C6A1E !important}
+.resume-shown .mobile-start-overlay button::before,.resume-shown .mobile-start-overlay button::after,.resume-shown .mobile-start-overlay button svg{display:none !important}
+.resume-shown .mobile-start-overlay .restart-text{color:inherit !important;font:inherit !important;padding:0 !important;transform:none !important}
+.resume-shown .mobile-start-overlay button:hover{filter:brightness(1.08)}
+.resume-shown .mobile-start-overlay button:focus-visible{outline:calc(var(--page)*.012) solid #1E2411 !important;outline-offset:2px}
+/* Phones show this page on a first visit too, with one button. The welcome page and its START come next, so this one says something different. */
+.resume-shown .mobile-start-overlay #mobile-start-button{top:calc(var(--top) + var(--page)*1.222) !important;height:calc(var(--page)*.231) !important;background:#3C6A1E !important;color:#FAF2B4 !important;font-size:calc(var(--page)*.085) !important}
+.resume-shown .mobile-start-overlay #mobile-start-button::after{content:"Tap to begin" !important;display:block !important;position:static !important;width:auto !important;height:auto !important;background:none !important;border:0 !important;opacity:1 !important}
