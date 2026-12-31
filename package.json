@@ -1,0 +1,8 @@
+{
+  "name": "sort-smart-aotearoa",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
+  }
+}

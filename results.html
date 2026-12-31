@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sort Smart results</title>
+<style>
+@font-face{font-family:"Sort Smart Montserrat";font-weight:500 700;src:url("story_content/fonts/montserrat-latin-ext.woff2") format("woff2")}
+@font-face{font-family:"Sort Smart Montserrat";font-weight:500 700;src:url("story_content/fonts/montserrat-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}
+body{margin:0;background:#FBF8E3;color:#1E2411;font:500 17px/1.5 "Sort Smart Montserrat",Montserrat,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 64px}
+h1{margin:0 0 8px;font-size:30px;line-height:1.2;color:#275114}
+h2{margin:44px 0 6px;font-size:21px;line-height:1.3;color:#275114}
+p{margin:0 0 14px;max-width:62ch}
+form{margin-top:24px;max-width:420px}
+label{display:block;margin-bottom:6px;font-weight:600}
+input[type=password]{width:100%;height:50px;padding:0 12px;border:2px solid #275114;border-radius:2px;background:#fff;color:inherit;font:inherit}
+button{min-height:48px;margin:14px 10px 0 0;padding:10px 20px;border:2px solid #1F6A86;border-radius:2px;background:#1F6A86;color:#fff;font:inherit;font-weight:600;line-height:1.2;cursor:pointer}
+button.quiet{background:transparent;color:#1F6A86}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:4px solid #1E2411;outline-offset:2px}
+#message{min-height:1.5em;margin-top:14px;font-weight:600}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:20px 28px;margin:26px 0 0}
+dl div{display:flex;flex-direction:column}
+dt{order:2;font-size:15px;line-height:1.35}
+dd{margin:0;font-size:34px;font-weight:700;line-height:1.2;color:#275114}
+.wide{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid #D8D3AE;text-align:left;font-weight:500;vertical-align:middle}
+thead th{font-size:15px;font-weight:600}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{width:45%}
+.bar span{display:block;height:14px;background:#4F7D2C;min-width:2px}
+[hidden]{display:none!important}
+@media(max-width:520px){.bar{width:26%}th,td{padding-right:10px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sort Smart results</h1>
+
+  <form id="open">
+    <p>This page is private. Enter the passphrase to see the results.</p>
+    <label for="key">Passphrase</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button id="go">See results</button>
+  </form>
+  <p id="message" role="status"></p>
+
+  <div id="results" hidden>
+    <p id="about"></p>
+    <button id="download">Download for Google Sheets or Excel</button>
+    <button id="refresh" class="quiet">Refresh</button>
+    <dl id="totals"></dl>
+
+    <h2>Which items confuse people most?</h2>
+    <p>Right on the first try, hardest first.</p>
+    <div class="wide"><table><thead><tr><th scope="col">Item</th><th scope="col" class="n">Right</th><th scope="col" class="n">Tried</th><td></td></tr></thead><tbody id="items"></tbody></table></div>
+
+    <h2>What people said they do now</h2>
+    <p>Asked before the game. Number of people who gave each answer.</p>
+    <div class="wide"><table><thead><tr><th scope="col">Question</th><th scope="col" class="n">Always</th><th scope="col" class="n">Usually</th><th scope="col" class="n">Some&shy;times</th><th scope="col" class="n">Never</th><th scope="col" class="n">Doesn’t apply</th></tr></thead><tbody id="before"></tbody></table></div>
+    <p style="margin-top:12px">For soft plastics and batteries, “Never” is the good answer. For the other two, it’s “Always”.</p>
+
+    <h2>Before you share these numbers</h2>
+    <p>They describe people who agreed to share, not everyone who played. They show how people sort in the game, not what they do at home. When only a few people have played, treat them as early signs.</p>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var NAMES = { plastic_bottle: 'Plastic bottle', juice_carton: 'Juice carton', pizza_box: 'Pizza box', glass_jar: 'Glass jar', tin_can: 'Tin can', drink_can: 'Drink can', aluminium_tray: 'Aluminium tray', polystyrene_tray: 'Polystyrene tray', chip_bag: 'Chip bag', banana_peel: 'Banana peel', battery: 'Battery', lightbulb: 'Lightbulb' };
+  var BEFORE = { before_lids: 'Take off lids and rinse', before_yellow: 'Put soft plastics, cartons, polystyrene or foil in the yellow-lid bin', before_food: 'Put food scraps in the green-lid bin', before_batteries: 'Put batteries or lightbulbs in kerbside bins' };
+  var $ = function (id) { return document.getElementById(id); };
+  var key = '', columns = [], rows = [];
+
+  function el(tag, text, cls) { var e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+  function percent(a, b) { return b ? Math.round(100 * a / b) + '%' : 'No data yet'; }
+
+  async function load() {
+    var all = [], after = '', got;
+    do {
+      got = await fetch('/api/results?after=' + encodeURIComponent(after), { headers: { Authorization: 'Bearer ' + encodeURIComponent(key) }, cache: 'no-store' });
+      if (got.status === 401) throw new Error('That passphrase isn’t right. Check it and try again.');
+      if (got.status === 503) throw new Error('Results aren’t set up yet. Check that the database and RESULTS_KEY are both in Vercel, then redeploy.');
+      if (!got.ok) throw new Error('The results didn’t load. Try again in a minute.');
+      got = await got.json();
+      columns = got.columns; all = all.concat(got.rows); after = got.next;
+    } while (after);
+    rows = all.map(function (r) { var o = {}; columns.forEach(function (c, i) { o[c] = r[i]; }); return o; });
+    rows.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+  }
+
+  function show() {
+    var real = rows.filter(function (r) { return r.test !== 'yes'; });
+    var tests = rows.length - real.length;
+    var done = real.filter(function (r) { return r.items_tried === 12; });
+    var is = function (list, c, v) { return list.filter(function (r) { return r[c] === v; }).length; };
+    $('about').textContent = (real.length ? 'Plays from ' + nice(real[0].day) + ' to ' + nice(real[real.length - 1].day) + '.' : 'No one has shared a play yet.') +
+      (tests ? ' ' + tests + (tests === 1 ? ' test play is' : ' test plays are') + ' left out.' : '');
+
+    $('totals').textContent = '';
+    [[real.length, 'plays shared'],
+      [done.length, 'finished all 12 items'],
+      [done.length ? (done.reduce(function (n, r) { return n + r.first_try_score; }, 0) / done.length).toFixed(1) : 'No data yet', 'average first-try score out of 12 (finished plays)'],
+      [percent(is(done, 'meets_o1', 'yes'), done.length), 'met the goal: 9 or more on the first try, with both safety items right (finished plays)']
+    ].forEach(function (t) { var d = document.createElement('div'); d.append(el('dt', t[1]), el('dd', t[0])); $('totals').append(d); });
+
+    $('items').textContent = '';
+    Object.keys(NAMES).map(function (i) {
+      var right = is(real, i, 'right'), tried = right + is(real, i, 'wrong');
+      return { name: NAMES[i], right: right, tried: tried, share: tried ? right / tried : 2 };
+    }).sort(function (a, b) { return a.share - b.share; }).forEach(function (i) {
+      var tr = document.createElement('tr'), th = el('th', i.name), bar = el('td', '', 'bar');
+      th.scope = 'row';
+      if (i.tried) { var s = document.createElement('span'); s.style.width = 100 * i.share + '%'; bar.append(s); }
+      tr.append(th, el('td', i.tried ? percent(i.right, i.tried) : '', 'n'), el('td', i.tried, 'n'), bar);
+      $('items').append(tr);
+    });
+
+    $('before').textContent = '';
+    Object.keys(BEFORE).forEach(function (q) {
+      var tr = document.createElement('tr'), th = el('th', BEFORE[q]);
+      th.scope = 'row'; tr.append(th);
+      ['always', 'usually', 'sometimes', 'never', 'none'].forEach(function (a) { tr.append(el('td', is(real, q, a), 'n')); });
+      $('before').append(tr);
+    });
+    $('download').disabled = !rows.length;
+    $('results').hidden = false;
+  }
+
+  function nice(day) { return new Date(day + 'T12:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' }); }
+
+  async function run(button) {
+    button.disabled = true;
+    $('message').textContent = 'Loading…';
+    try {
+      await load(); show();
+      $('open').hidden = true;
+      $('message').textContent = '';
+    } catch (error) {
+      $('message').textContent = error instanceof TypeError ? 'No connection. Check your internet and try again.' : error.message;
+    }
+    button.disabled = false;
+  }
+
+  $('open').addEventListener('submit', function (e) { e.preventDefault(); key = $('key').value; run($('go')); });
+  $('refresh').addEventListener('click', function () { run($('refresh')); });
+  $('download').addEventListener('click', function () {
+    var csv = [columns].concat(rows.map(function (r) { return columns.map(function (c) { return r[c]; }); })).map(function (r) { return r.join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'sort-smart-results-' + new Date().toLocaleDateString('en-CA') + '.csv';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+})();
+</script>
+</body>
+</html>

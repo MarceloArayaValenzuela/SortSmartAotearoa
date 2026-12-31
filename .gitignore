@@ -1,0 +1,7 @@
+# The GitHub repository is public: planning notes and zips stay on this computer.
+project-docs/
+.DS_Store
+.fuse_hidden*
+.env*
+.vercel
+node_modules

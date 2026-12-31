@@ -82,9 +82,9 @@ window.Script324 = function()
 */
 
 (function () {
-  const url = 'https://marceloaraya.framer.website/#sortsmart';
+  const url = 'https://astrolabestudio.com/projects';
   const title = 'Sort Smart Aotearoa';
-  const text = 'Check out Sort Smart Aotearoa — help keep Tāmaki Makaurau beautiful!';
+  const text = 'Check out Sort Smart Aotearoa and help keep Tāmaki Makaurau beautiful!';
 
   function promptCopyFallback(link) {
     // Last-resort fallback if clipboard API is unavailable/blocked
