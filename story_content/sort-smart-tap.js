@@ -55,6 +55,7 @@
     for (var id in ITEMS) if (shown(id)) return id;
     return null;
   }
+  window.sortSmartWaiting = waiting;   // sort-smart-speed.js asks this
   function spoken(id) { return document.getElementById('acc-' + id); }
   // The picture inside the item, which is what the game listens to
   function box(node) { return (node.querySelector('svg') || node).getBoundingClientRect(); }

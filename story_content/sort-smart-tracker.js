@@ -58,7 +58,8 @@
     return Array.prototype.map.call(a, function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
   }
 
-  var started = Date.now();
+  var clock = window.sortSmartClock || Date.now;   // tapping to speed up must not change the time recorded
+  var started = clock();
   var play = { play_id: newId(), seq: 0, rounds: 0, passed: false, certificate: false, first: {} };
   var round = null;
   var changed = false;
@@ -74,7 +75,7 @@
     var data = {
       play_id: play.play_id, seq: play.seq, rounds: play.rounds,
       passed: play.passed, certificate: play.certificate,
-      seconds: Math.round((Date.now() - started) / 1000),
+      seconds: Math.round((clock() - started) / 1000),
       items_tried: Object.keys(play.first).length,
       first_try_score: count(play.first),
       safety_both_right: SAFETY.every(function (k) { return play.first[k] === true; }),
@@ -211,7 +212,7 @@
     function ask(n) {
       if (n >= QUESTIONS.length) {
         draw('Thanks! Now let’s sort.', [button('Play', 'ssa-main', function () { close(); })]);
-        started = Date.now();
+        started = clock();
         changed = true;
         send();
         return;
@@ -238,7 +239,7 @@
   // Ask first, so nobody is asked to share results that can't be saved.
   // If the answer is slow, leave the player alone: the game has already begun.
   fetch(ENDPOINT + '?ready').then(function (r) { return r.ok ? r.json() : {}; }).then(function (answer) {
-    if (answer.ready !== true || Date.now() - started > 6000) return;
+    if (answer.ready !== true || clock() - started > 6000) return;
     if (document.body) showPanel();
     else document.addEventListener('DOMContentLoaded', showPanel);
   }).catch(function () { /* no receiver here, so just play */ });
